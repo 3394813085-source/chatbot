@@ -1,0 +1,83 @@
+import requests
+import json
+
+API_KEY = "你的硅基流动Deepseek-V3 API密钥"
+BASE_URL = "https://api.siliconflow.cn/v1/chat/completions"
+MODEL = "deepseek-ai/DeepSeek-V3"  # 需与配置的模型名称一致
+
+def call_deepseek(user_input):
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {API_KEY}"
+    }
+    payload = {
+        "model": MODEL,
+        "messages": [{"role": "user", "content": user_input}],
+        "temperature": 0.7
+    }
+    response = requests.post(BASE_URL, headers=headers, data=json.dumps(payload))
+    result = response.json()
+    return result["choices"][0]["message"]["content"]
+
+# 测试调用
+user_question = "请介绍一下Deepseek-V3的特点"
+bot_reply = call_deepseek(user_question)
+print(f"Deepseek-V3回复：{bot_reply}")
+
+import requests
+import json
+
+API_KEY = "你的硅基流动Deepseek-V3 API密钥"
+BASE_URL = "https://api.siliconflow.cn/v1/chat/completions"
+MODEL = "deepseek-ai/DeepSeek-V3"  # 需与配置的模型名称一致
+
+def call_deepseek(messages):
+    headers = {
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {API_KEY}"
+    }
+    payload = {
+        "model": MODEL,
+        "messages": messages,
+        "temperature": 0.7
+    }
+    try:
+        response = requests.post(BASE_URL, headers=headers, json=payload)
+        response.raise_for_status()
+        result = response.json()
+        return result["choices"][0]["message"]["content"]
+    except requests.RequestException as e:
+        print(f"请求出错: {e}")
+        return None
+
+def chatbot():
+    messages = []
+    round_count = 0
+    print("欢迎使用 Deepseek-V3 Chatbot！输入 '退出' 结束对话。")
+
+    while True:
+        user_input = input("你: ")
+        if user_input.lower() == '退出':
+            break
+
+        messages.append({"role": "user", "content": user_input})
+        bot_reply = call_deepseek(messages)
+
+        if bot_reply:
+            # 检查是否需要主动提问
+            if "请提供更多信息" not in bot_reply and "请问" not in bot_reply:
+                # 提示模型主动提问
+                temp_messages = messages.copy()
+                temp_messages.append({"role": "assistant", "content": bot_reply})
+                temp_messages.append({"role": "user", "content": "请主动提出一个相关问题，帮助继续对话。"})
+                follow_up_question = call_deepseek(temp_messages)
+                if follow_up_question:
+                    bot_reply += f"\n{follow_up_question}"
+
+            messages.append({"role": "assistant", "content": bot_reply})
+            print(f"Bot: {bot_reply}")
+            round_count += 1
+            print(f"当前对话轮数: {round_count}")
+
+if __name__ == "__main__":
+    chatbot()
